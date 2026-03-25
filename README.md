@@ -1,50 +1,70 @@
-# Welcome to your Expo app 👋
+# TinyPOS
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Minimal multi-tenant POS system. One app, multiple roles.
 
-## Get started
+## Roles
 
-1. Install dependencies
+| Role | Purpose |
+|------|---------|
+| **Owner** | Manage branches, staff, products, view analytics |
+| **Cashier** | Take orders, accept payments |
+| **Kitchen** | View orders, update item status |
+| **Kiosk** | Self-service ordering mode |
+| **Display** | Customer-facing order status screen |
 
-   ```bash
-   npm install
-   ```
+## Stack
 
-2. Start the app
+- **Frontend:** Expo 55 (React Native + Web)
+- **Backend:** Convex (real-time database)
+- **Auth:** Clerk
+- **State:** Zustand
+- **Styling:** Uniwind (Tailwind v4)
 
-   ```bash
-   npx expo start
-   ```
+## Schema (9 tables)
 
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```
+users           → Clerk auth + profile
+organizations   → Multi-tenant businesses
+branches        → Locations under org
+staff           → User + branch + role
+categories      → Menu categories
+products        → Menu items
+orders          → Orders
+orderItems      → Line items
+payments        → NFC/cash/card transactions
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+## Getting Started
 
-## Learn more
+```bash
+# Install dependencies
+bun install
 
-To learn more about developing your project with Expo, look at the following resources:
+# Setup environment
+cp .example.env .env.local
+# Add your Clerk and Convex keys
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+# Push schema
+npx convex dev
 
-## Join the community
+# Run app
+bun start
+```
 
-Join our community of developers creating universal apps.
+## Environment Variables
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+```env
+EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_...
+EXPO_PUBLIC_CONVEX_URL=https://your-app.convex.cloud
+CLERK_JWT_ISSUER_DOMAIN=https://your-app.clerk.accounts.dev
+```
+
+## Payment Methods
+
+- Cash
+- Card
+- NFC (Apple Pay, Google Pay, contactless)
+
+## License
+
+MIT

@@ -1,23 +1,61 @@
-import { useConvexAuth } from "convex/react";
 import { Redirect } from 'expo-router';
-import { ActivityIndicator, View } from "react-native";
-
+import { useConvexAuth } from 'convex/react';
+import { useQuery } from 'convex/react';
+import { View, ActivityIndicator } from 'react-native';
+import { api } from '@/convex/_generated/api';
+import { getDeviceConfig } from '@/lib/device-auth';
+import { useEffect, useState } from 'react';
 
 export default function Index() {
-  const { isAuthenticated, isLoading } = useConvexAuth();
+    const { isAuthenticated, isLoading: authLoading } = useConvexAuth();
+    const needsOnboarding = useQuery(api.user.needsOnboarding, isAuthenticated ? {} : 'skip');
+    const [deviceConfig, setDeviceConfig] = useState<any>(null);
+    const [checkingDevice, setCheckingDevice] = useState(true);
 
-  if (isLoading) {
-    return (
-      <View className='flex-1 items-center justify-center bg-white dark:bg-black'>
-        <ActivityIndicator size="large" />
-      </View>
-    );
-  }
+    useEffect(() => {
+        checkDevice();
+    }, []);
 
-  if (!isAuthenticated) {
-    return <Redirect href="/(auth)" />;
-  }
+    const checkDevice = async () => {
+        try {
+            const config = await getDeviceConfig();
+            setDeviceConfig(config);
+        } catch (error) {
+            console.error('Error checking device:', error);
+        } finally {
+            setCheckingDevice(false);
+        }
+    };
 
-  // Default to customer flow
-  return <Redirect href="/(app)" />;
+    // Still loading
+    if (authLoading || checkingDevice || needsOnboarding === undefined) {
+        return (
+            <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+                <ActivityIndicator size="large" />
+            </View>
+        );
+    }
+
+    // Device is registered → Show PIN screen
+    if (deviceConfig?.registered) {
+        return <Redirect href="/device-pin" />;
+    }
+
+    // Device exists but not registered → Show setup
+    if (deviceConfig && !deviceConfig.registered) {
+        return <Redirect href="/device-setup" />;
+    }
+
+    // Not authenticated → Sign in
+    if (!isAuthenticated) {
+        return <Redirect href="/(auth)" />;
+    }
+
+    // Needs onboarding → Create organization
+    if (needsOnboarding) {
+        return <Redirect href="/onboarding" />;
+    }
+
+    // Authenticated and has organization → App
+    return <Redirect href="/(app)" />;
 }

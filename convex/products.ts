@@ -1,346 +1,308 @@
+import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { generateSlug } from "./lib/slugs";
 
-// Helper to get current user from Clerk auth
-async function getCurrentUser(ctx: any) {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) return null;
-    
-    const user = await ctx.db
-        .query("users")
-        .withIndex("clerkId", (q: any) => q.eq("clerkId", identity.subject))
-        .first();
-    
-    return user;
-}
+// ============================================
+// QUERIES
+// ============================================
 
-// ===== QUERIES =====
-
+/**
+ * Get categories for branch
+ */
 export const listCategories = query({
-    args: { restaurantId: v.id("restaurants") },
+    args: { branchId: v.id("branches") },
     handler: async (ctx, args) => {
-        const user = await getCurrentUser(ctx);
-        if (!user) throw new Error("Unauthorized");
-
-        const categories = await ctx.db
+        return await ctx.db
             .query("categories")
-            .withIndex("by_restaurant", (q) => q.eq("restaurantId", args.restaurantId))
+            .withIndex("branch_sort", (q) => q.eq("branchId", args.branchId))
             .filter((q) => q.eq(q.field("isActive"), true))
             .order("asc")
-            .take(100);
-
-        return categories;
+            .collect();
     },
 });
 
-export const listAllCategories = query({
-    args: { restaurantId: v.id("restaurants") },
-    handler: async (ctx, args) => {
-        const user = await getCurrentUser(ctx);
-        if (!user) throw new Error("Unauthorized");
-
-        const categories = await ctx.db
-            .query("categories")
-            .withIndex("by_restaurant", (q) => q.eq("restaurantId", args.restaurantId))
-            .order("asc")
-            .take(100);
-
-        return categories;
-    },
-});
-
-export const getCategory = query({
-    args: { id: v.id("categories") },
-    handler: async (ctx, args) => {
-        return await ctx.db.get(args.id);
-    },
-});
-
+/**
+ * Get products for branch
+ */
 export const listProducts = query({
-    args: { 
-        restaurantId: v.id("restaurants"),
+    args: {
+        branchId: v.id("branches"),
         categoryId: v.optional(v.id("categories")),
-        includeInactive: v.optional(v.boolean()),
+        availableOnly: v.optional(v.boolean()),
     },
     handler: async (ctx, args) => {
-        const user = await getCurrentUser(ctx);
-        if (!user) throw new Error("Unauthorized");
-
-        let query = ctx.db
-            .query("products")
-            .withIndex("by_restaurant", (q) => q.eq("restaurantId", args.restaurantId));
-
         if (args.categoryId) {
-            query = ctx.db
+            return await ctx.db
                 .query("products")
-                .withIndex("by_restaurant_category", (q) => 
-                    q.eq("restaurantId", args.restaurantId).eq("categoryId", args.categoryId)
-                );
+                .withIndex("branch_category", (q) => 
+                    q.eq("branchId", args.branchId).eq("categoryId", args.categoryId)
+                )
+                .filter((q) => 
+                    args.availableOnly 
+                        ? q.eq(q.field("isAvailable"), true)
+                        : true
+                )
+                .collect();
         }
 
-        const products = await query.take(200);
-
-        if (!args.includeInactive) {
-            return products.filter(p => p.isActive !== false);
-        }
-
-        return products;
+        return await ctx.db
+            .query("products")
+            .withIndex("branch", (q) => q.eq("branchId", args.branchId))
+            .filter((q) => 
+                args.availableOnly 
+                    ? q.eq(q.field("isAvailable"), true)
+                    : true
+            )
+            .collect();
     },
 });
 
-export const getProduct = query({
-    args: { id: v.id("products") },
-    handler: async (ctx, args) => {
-        return await ctx.db.get(args.id);
-    },
-});
-
-export const searchProducts = query({
-    args: { 
-        restaurantId: v.id("restaurants"),
+/**
+ * Search products
+ */
+export const search = query({
+    args: {
+        branchId: v.id("branches"),
         query: v.string(),
     },
     handler: async (ctx, args) => {
-        const user = await getCurrentUser(ctx);
-        if (!user) throw new Error("Unauthorized");
-
-        const products = await ctx.db
+        return await ctx.db
             .query("products")
-            .withSearchIndex("by_name", (q) => q.search("name", args.query))
-            .filter((q) => q.eq(q.field("restaurantId"), args.restaurantId))
+            .withSearchIndex("search", (q) => 
+                q.search("name", args.query)
+                    .eq("branchId", args.branchId)
+                    .eq("isAvailable", true)
+            )
             .take(20);
-
-        return products;
     },
 });
 
-export const getLowStockProducts = query({
-    args: { restaurantId: v.id("restaurants") },
+/**
+ * Get low stock products
+ */
+export const lowStock = query({
+    args: { branchId: v.id("branches") },
     handler: async (ctx, args) => {
-        const user = await getCurrentUser(ctx);
-        if (!user) throw new Error("Unauthorized");
-
         const products = await ctx.db
             .query("products")
-            .withIndex("by_restaurant", (q) => q.eq("restaurantId", args.restaurantId))
-            .filter((q) => q.eq(q.field("trackInventory"), true))
-            .take(200);
+            .withIndex("branch", (q) => q.eq("branchId", args.branchId))
+            .filter((q) => 
+                q.and(
+                    q.eq(q.field("trackStock"), true),
+                    q.eq(q.field("isActive"), true)
+                )
+            )
+            .collect();
 
-        return products.filter(p => 
-            p.currentStock !== undefined && 
-            p.lowStockThreshold !== undefined &&
-            p.currentStock <= p.lowStockThreshold
-        );
+        return products.filter(p => {
+            if (p.stock === undefined || p.lowStockThreshold === undefined) return false;
+            return p.stock <= p.lowStockThreshold;
+        });
     },
 });
 
-// ===== MUTATIONS =====
+// ============================================
+// MUTATIONS
+// ============================================
 
+/**
+ * Create category
+ */
 export const createCategory = mutation({
     args: {
-        restaurantId: v.id("restaurants"),
+        branchId: v.id("branches"),
         name: v.string(),
         description: v.optional(v.string()),
-        sortOrder: v.optional(v.number()),
+        image: v.optional(v.string()),
     },
     handler: async (ctx, args) => {
-        const user = await getCurrentUser(ctx);
-        if (!user) throw new Error("Unauthorized");
+        // Get current max sort order
+        const categories = await ctx.db
+            .query("categories")
+            .withIndex("branch", (q) => q.eq("branchId", args.branchId))
+            .collect();
 
-        const categoryId = await ctx.db.insert("categories", {
-            restaurantId: args.restaurantId,
+        const maxSort = Math.max(0, ...categories.map(c => c.sortOrder));
+
+        return await ctx.db.insert("categories", {
+            branchId: args.branchId,
             name: args.name,
+            slug: generateSlug(args.name),
             description: args.description,
-            sortOrder: args.sortOrder ?? 0,
+            image: args.image,
+            sortOrder: maxSort + 1,
             isActive: true,
         });
-
-        return categoryId;
     },
 });
 
+/**
+ * Update category
+ */
 export const updateCategory = mutation({
     args: {
         id: v.id("categories"),
         name: v.optional(v.string()),
         description: v.optional(v.string()),
+        image: v.optional(v.string()),
         sortOrder: v.optional(v.number()),
         isActive: v.optional(v.boolean()),
     },
     handler: async (ctx, args) => {
-        const user = await getCurrentUser(ctx);
-        if (!user) throw new Error("Unauthorized");
-
         const { id, ...updates } = args;
         await ctx.db.patch(id, updates);
-
-        return { success: true };
     },
 });
 
-export const deleteCategory = mutation({
-    args: { id: v.id("categories") },
-    handler: async (ctx, args) => {
-        const user = await getCurrentUser(ctx);
-        if (!user) throw new Error("Unauthorized");
-
-        await ctx.db.delete(args.id);
-        return { success: true };
-    },
-});
-
+/**
+ * Create product
+ */
 export const createProduct = mutation({
     args: {
-        restaurantId: v.id("restaurants"),
+        branchId: v.id("branches"),
         categoryId: v.optional(v.id("categories")),
         name: v.string(),
         description: v.optional(v.string()),
+        image: v.optional(v.string()),
         price: v.number(),
         cost: v.optional(v.number()),
+        trackStock: v.boolean(),
+        stock: v.optional(v.number()),
+        lowStockThreshold: v.optional(v.number()),
         sku: v.optional(v.string()),
         barcode: v.optional(v.string()),
-        trackInventory: v.optional(v.boolean()),
-        currentStock: v.optional(v.number()),
-        lowStockThreshold: v.optional(v.number()),
         preparationTime: v.optional(v.number()),
-        allergens: v.optional(v.array(v.string())),
-        dietary: v.optional(v.array(v.string())),
-        tags: v.optional(v.array(v.string())),
+        modifiers: v.optional(v.array(v.object({
+            id: v.string(),
+            name: v.string(),
+            required: v.boolean(),
+            multiSelect: v.boolean(),
+            options: v.array(v.object({
+                id: v.string(),
+                name: v.string(),
+                price: v.number(),
+            })),
+        }))),
     },
     handler: async (ctx, args) => {
-        const user = await getCurrentUser(ctx);
-        if (!user) throw new Error("Unauthorized");
+        // Check for duplicate SKU/barcode
+        if (args.sku) {
+            const existing = await ctx.db
+                .query("products")
+                .withIndex("sku", (q) => q.eq("sku", args.sku))
+                .first();
+            if (existing) throw new Error("SKU already exists");
+        }
 
-        const productId = await ctx.db.insert("products", {
-            restaurantId: args.restaurantId,
+        if (args.barcode) {
+            const existing = await ctx.db
+                .query("products")
+                .withIndex("barcode", (q) => q.eq("barcode", args.barcode))
+                .first();
+            if (existing) throw new Error("Barcode already exists");
+        }
+
+        return await ctx.db.insert("products", {
+            branchId: args.branchId,
             categoryId: args.categoryId,
             name: args.name,
+            slug: generateSlug(args.name),
             description: args.description,
+            image: args.image,
             price: args.price,
             cost: args.cost,
+            trackStock: args.trackStock,
+            stock: args.stock,
+            lowStockThreshold: args.lowStockThreshold,
             sku: args.sku,
             barcode: args.barcode,
-            isActive: true,
-            isAvailable: true,
-            trackInventory: args.trackInventory ?? false,
-            currentStock: args.currentStock ?? 0,
-            lowStockThreshold: args.lowStockThreshold ?? 0,
             preparationTime: args.preparationTime,
-            allergens: args.allergens,
-            dietary: args.dietary,
-            tags: args.tags,
+            modifiers: args.modifiers,
+            isAvailable: true,
+            isActive: true,
+            createdAt: Date.now(),
         });
-
-        return productId;
     },
 });
 
+/**
+ * Update product
+ */
 export const updateProduct = mutation({
     args: {
         id: v.id("products"),
-        categoryId: v.optional(v.id("categories")),
         name: v.optional(v.string()),
+        categoryId: v.optional(v.id("categories")),
         description: v.optional(v.string()),
+        image: v.optional(v.string()),
         price: v.optional(v.number()),
         cost: v.optional(v.number()),
-        sku: v.optional(v.string()),
-        barcode: v.optional(v.string()),
-        isActive: v.optional(v.boolean()),
         isAvailable: v.optional(v.boolean()),
-        trackInventory: v.optional(v.boolean()),
-        currentStock: v.optional(v.number()),
+        trackStock: v.optional(v.boolean()),
+        stock: v.optional(v.number()),
         lowStockThreshold: v.optional(v.number()),
         preparationTime: v.optional(v.number()),
-        allergens: v.optional(v.array(v.string())),
-        dietary: v.optional(v.array(v.string())),
-        tags: v.optional(v.array(v.string())),
+        modifiers: v.optional(v.array(v.object({
+            id: v.string(),
+            name: v.string(),
+            required: v.boolean(),
+            multiSelect: v.boolean(),
+            options: v.array(v.object({
+                id: v.string(),
+                name: v.string(),
+                price: v.number(),
+            })),
+        }))),
     },
     handler: async (ctx, args) => {
-        const user = await getCurrentUser(ctx);
-        if (!user) throw new Error("Unauthorized");
-
         const { id, ...updates } = args;
-        await ctx.db.patch(id, updates);
-
-        return { success: true };
-    },
-});
-
-export const deleteProduct = mutation({
-    args: { id: v.id("products") },
-    handler: async (ctx, args) => {
-        const user = await getCurrentUser(ctx);
-        if (!user) throw new Error("Unauthorized");
-
-        await ctx.db.delete(args.id);
-        return { success: true };
-    },
-});
-
-export const updateStock = mutation({
-    args: {
-        productId: v.id("products"),
-        quantity: v.number(),
-        reason: v.optional(v.string()),
-    },
-    handler: async (ctx, args) => {
-        const user = await getCurrentUser(ctx);
-        if (!user) throw new Error("Unauthorized");
-
-        const product = await ctx.db.get(args.productId);
-        if (!product) throw new Error("Product not found");
-
-        const newStock = (product.currentStock ?? 0) + args.quantity;
-        
-        await ctx.db.patch(args.productId, {
-            currentStock: newStock,
+        await ctx.db.patch(id, {
+            ...updates,
+            updatedAt: Date.now(),
         });
-
-        // Record transaction
-        await ctx.db.insert("inventoryTransactions", {
-            restaurantId: product.restaurantId,
-            productId: args.productId,
-            type: args.quantity > 0 ? "in" : "out",
-            quantity: Math.abs(args.quantity),
-            reason: args.reason,
-            performedBy: user._id,
-            performedAt: Date.now(),
-        });
-
-        return { success: true, newStock };
     },
 });
 
+/**
+ * Adjust stock
+ */
 export const adjustStock = mutation({
     args: {
         productId: v.id("products"),
-        newQuantity: v.number(),
-        reason: v.string(),
+        adjustment: v.number(), // Can be negative
+        reason: v.optional(v.string()),
     },
     handler: async (ctx, args) => {
-        const user = await getCurrentUser(ctx);
-        if (!user) throw new Error("Unauthorized");
-
         const product = await ctx.db.get(args.productId);
         if (!product) throw new Error("Product not found");
 
-        const oldStock = product.currentStock ?? 0;
-        
+        if (!product.trackStock) {
+            throw new Error("Product is not tracking stock");
+        }
+
+        const newStock = (product.stock ?? 0) + args.adjustment;
+        if (newStock < 0) {
+            throw new Error("Insufficient stock");
+        }
+
         await ctx.db.patch(args.productId, {
-            currentStock: args.newQuantity,
+            stock: newStock,
+            updatedAt: Date.now(),
         });
 
-        // Record transaction
-        await ctx.db.insert("inventoryTransactions", {
-            restaurantId: product.restaurantId,
-            productId: args.productId,
-            type: "adjustment",
-            quantity: args.newQuantity,
-            reason: args.reason,
-            performedBy: user._id,
-            performedAt: Date.now(),
-        });
+        return { newStock };
+    },
+});
 
-        return { success: true, oldStock, newStock: args.newQuantity };
+/**
+ * Delete product (soft delete)
+ */
+export const deleteProduct = mutation({
+    args: { id: v.id("products") },
+    handler: async (ctx, args) => {
+        await ctx.db.patch(args.id, {
+            isActive: false,
+            updatedAt: Date.now(),
+        });
     },
 });

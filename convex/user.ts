@@ -1,145 +1,153 @@
+import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
 
-// Helper function to get the current authenticated user from Clerk
-async function getCurrentUser(ctx: any) {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) return null;
-    
-    // Look up user by Clerk ID
-    const user = await ctx.db
-        .query("users")
-        .withIndex("clerkId", (q: any) => q.eq("clerkId", identity.subject))
-        .first();
+// ============================================
+// QUERIES
+// ============================================
 
-    return user;
-}
+/**
+ * Get current user with organization
+ */
+export const current = query({
+    handler: async (ctx) => {
+        const identity = await ctx.auth.getUserIdentity();
+        if (!identity) return null;
 
-// Helper function to get or create user from Clerk identity
-async function getOrCreateUser(ctx: any) {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) return null;
-    
-    // Look up user by Clerk ID
-    let user = await ctx.db
-        .query("users")
-        .withIndex("clerkId", (q: any) => q.eq("clerkId", identity.subject))
-        .first();
+        const user = await ctx.db
+            .query("users")
+            .withIndex("clerkId", (q) => q.eq("clerkId", identity.subject))
+            .first();
 
-    // Create user if doesn't exist
-    if (!user) {
+        if (!user) return null;
+
+        // Get organization if owner
+        const organization = await ctx.db
+            .query("organizations")
+            .withIndex("owner", (q) => q.eq("ownerId", user._id))
+            .first();
+
+        return { 
+            user, 
+            organization,
+            isOwner: !!organization,
+        };
+    },
+});
+
+/**
+ * Check if user needs onboarding
+ */
+export const needsOnboarding = query({
+    handler: async (ctx) => {
+        const identity = await ctx.auth.getUserIdentity();
+        if (!identity) return false;
+
+        const user = await ctx.db
+            .query("users")
+            .withIndex("clerkId", (q) => q.eq("clerkId", identity.subject))
+            .first();
+
+        if (!user) return true;
+
+        // Check if user has an organization
+        const organization = await ctx.db
+            .query("organizations")
+            .withIndex("owner", (q) => q.eq("ownerId", user._id))
+            .first();
+
+        return !organization;
+    },
+});
+
+/**
+ * Get user's organizations
+ */
+export const organizations = query({
+    handler: async (ctx) => {
+        const identity = await ctx.auth.getUserIdentity();
+        if (!identity) return [];
+
+        const user = await ctx.db
+            .query("users")
+            .withIndex("clerkId", (q) => q.eq("clerkId", identity.subject))
+            .first();
+
+        if (!user) return [];
+
+        // Get organization
+        const org = await ctx.db
+            .query("organizations")
+            .withIndex("owner", (q) => q.eq("ownerId", user._id))
+            .first();
+
+        return org ? [org] : [];
+    },
+});
+
+// ============================================
+// MUTATIONS
+// ============================================
+
+/**
+ * Sync user from Clerk (called on first sign in)
+ */
+export const syncFromClerk = mutation({
+    handler: async (ctx) => {
+        const identity = await ctx.auth.getUserIdentity();
+        if (!identity) throw new Error("Not authenticated");
+
+        // Check if user exists
+        let user = await ctx.db
+            .query("users")
+            .withIndex("clerkId", (q) => q.eq("clerkId", identity.subject))
+            .first();
+
+        if (user) {
+            // Update last sign in
+            await ctx.db.patch(user._id, {
+                lastSignInAt: Date.now(),
+            });
+            return user;
+        }
+
+        // Create new user
         const userId = await ctx.db.insert("users", {
             clerkId: identity.subject,
-            name: identity.name || identity.givenName || undefined,
-            email: identity.email || undefined,
-            emailVerified: identity.emailVerified || undefined,
-            image: identity.pictureUrl || undefined,
-            role: "customer", // Default role
-            isEnabled: true,
+            email: identity.email!,
+            name: identity.name ?? undefined,
+            phone: identity.phoneNumber ?? undefined,
+            image: identity.pictureUrl ?? undefined,
+            role: "owner",
             createdAt: Date.now(),
             lastSignInAt: Date.now(),
         });
-        user = await ctx.db.get(userId);
-    } else {
-        // Update last sign in
-        await ctx.db.patch(user._id, {
-            lastSignInAt: Date.now(),
-        });
-    }
-    
-    return user;
-}
 
-export const current = query({
-    args: {},
-    handler: async (ctx) => {
-        const user = await getOrCreateUser(ctx);
+        user = await ctx.db.get(userId);
+
         return user;
     },
 });
 
-export const getById = query({
-    args: { id: v.id("users") },
-    handler: async (ctx, args) => {
-        return await ctx.db.get(args.id);
-    },
-});
-
-export const becomeMerchant = mutation({
-    args: {},
-    handler: async (ctx) => {
-        const user = await getCurrentUser(ctx);
-        if (!user) throw new Error("Unauthorized");
-
-        // Update user role
-        await ctx.db.patch(user._id, { role: "merchant" });
-
-        // Initialize merchant profile if not exists
-        const existingMerchant = await ctx.db
-            .query("merchants")
-            .withIndex("by_user", (q) => q.eq("userId", user._id))
-            .first();
-
-        if (!existingMerchant) {
-            await ctx.db.insert("merchants", {
-                userId: user._id,
-                businessName: user.name || "",
-                status: "pending",
-                updatedAt: Date.now()
-            });
-        }
-
-        return { success: true };
-    },
-});
-
-export const update = mutation({
+/**
+ * Update user profile
+ */
+export const updateProfile = mutation({
     args: {
-        name: v.string(),
+        name: v.optional(v.string()),
         phone: v.optional(v.string()),
         image: v.optional(v.string()),
     },
     handler: async (ctx, args) => {
-        const user = await getCurrentUser(ctx);
-        if (!user) throw new Error("Unauthorized");
+        const identity = await ctx.auth.getUserIdentity();
+        if (!identity) throw new Error("Not authenticated");
 
-        await ctx.db.patch(user._id, { 
-            name: args.name,
-            phone: args.phone,
-            image: args.image,
-        });
-    },
-});
+        const user = await ctx.db
+            .query("users")
+            .withIndex("clerkId", (q) => q.eq("clerkId", identity.subject))
+            .first();
 
-export const ensureRole = mutation({
-    args: {},
-    handler: async (ctx) => {
-        const user = await getCurrentUser(ctx);
-        if (!user) return;
+        if (!user) throw new Error("User not found");
 
-        if (!user.role) {
-            await ctx.db.patch(user._id, { role: "customer" });
-        }
-    },
-});
-
-// Admin function to update user role
-export const updateRole = mutation({
-    args: {
-        userId: v.id("users"),
-        role: v.union(
-            v.literal("customer"),
-            v.literal("merchant"),
-            v.literal("admin")
-        ),
-    },
-    handler: async (ctx, args) => {
-        const currentUser = await getCurrentUser(ctx);
-        if (!currentUser || currentUser.role !== "admin") {
-            throw new Error("Unauthorized - Admin only");
-        }
-
-        await ctx.db.patch(args.userId, { role: args.role });
-        return { success: true };
+        await ctx.db.patch(user._id, args);
     },
 });

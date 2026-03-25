@@ -1,0 +1,10 @@
+import { Stack } from 'expo-router';
+import { View, Text } from 'react-native';
+
+export default function SettingsScreen() {
+    return (
+        <View className="flex-1 bg-white items-center justify-center">
+            <Text className="text-gray-400">Settings coming soon</Text>
+        </View>
+    );
+}
