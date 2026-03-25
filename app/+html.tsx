@@ -22,7 +22,7 @@ export default function Root({ children }: PropsWithChildren) {
 
                 {/* Add any additional <head> elements that you want globally available on web... */}
             </head>
-            <body className='bg-white min-h-screen overflow-y-auto'>{children}</body>
+            <body className='min-h-screen overflow-y-auto bg-background text-foreground'>{children}</body>
         </html>
     );
 }

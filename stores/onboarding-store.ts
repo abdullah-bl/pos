@@ -1,17 +1,17 @@
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { createJSONStorage, persist, StateStorage } from "zustand/middleware";
 
-const storage = Platform.OS === 'web' ? {
+const storage: StateStorage = Platform.OS === 'web' ? {
     setItem: (key: string, value: string) => {
-        window.localStorage.setItem(key, value);
+        localStorage.setItem(key, value);
     },
     getItem: (key: string) => {
-        return window.localStorage.getItem(key);
+        return localStorage.getItem(key);
     },
     removeItem: (key: string) => {
-        window.localStorage.removeItem(key);
+        localStorage.removeItem(key);
     },
 } : {
     setItem: SecureStore.setItem,
@@ -34,7 +34,7 @@ export const useOnboardingStore = create<OnboardingStore>()(
             reset: () => set({ isOnboardingCompleted: false }),
         }),
         {
-            name: "onboarding-store",
+            name: "queue-onboarding-store",
             storage: createJSONStorage(() => storage),
         }
     )

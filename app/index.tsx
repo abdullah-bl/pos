@@ -1,19 +1,23 @@
-import { authClient } from '@/lib/auth-client';
+import { useConvexAuth } from "convex/react";
 import { Redirect } from 'expo-router';
 import { ActivityIndicator, View } from "react-native";
 
 
 export default function Index() {
-  const { data: session, isPending: isSessionLoading } = authClient.useSession();
+  const { isAuthenticated, isLoading } = useConvexAuth();
 
+  if (isLoading) {
+    return (
+      <View className='flex-1 items-center justify-center bg-white dark:bg-black'>
+        <ActivityIndicator size="large" />
+      </View>
+    );
+  }
 
-  if (isSessionLoading || !session) {
+  if (!isAuthenticated) {
     return <Redirect href="/(auth)" />;
   }
 
-  return (
-    <View className='flex-1 items-center justify-center'>
-      <ActivityIndicator size="large" />
-    </View>
-  );
+  // Default to customer flow
+  return <Redirect href="/(app)" />;
 }

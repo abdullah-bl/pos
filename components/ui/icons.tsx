@@ -1,5 +1,6 @@
 import { icons } from 'lucide-react-native';
 import { memo } from 'react';
+import { useUniwind } from 'uniwind';
 
 interface IconProps {
     name: keyof typeof icons;
@@ -15,6 +16,7 @@ const Icon = memo<IconProps>(({
     weight = 'regular'
 }) => {
     const LucideIcon = icons[name];
+    const { theme } = useUniwind();
 
     // Make sure the icon exists
     if (!LucideIcon) {
@@ -34,7 +36,7 @@ const Icon = memo<IconProps>(({
 
     return (
         <LucideIcon
-            color={color}
+            color={color || theme === 'dark' ? 'white' : 'black'}
             size={size}
             strokeWidth={strokeWidth}
         />

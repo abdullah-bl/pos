@@ -1,14 +1,17 @@
 import SignOut from "@/components/sign-out";
 import ThemeSwitcher from "@/components/ui/theme-switcher";
-import { authClient } from "@/lib/auth-client";
+import { api } from "@/convex/_generated/api";
+import { useConvexAuth, useQuery } from "convex/react";
 import { ActivityIndicator, ScrollView, Text, View } from "react-native";
 
 
 
 export default function Profile() {
-    const { data: session, isPending: isSessionLoading } = authClient.useSession();
+    const { isAuthenticated, isLoading } = useConvexAuth();
+    const user = useQuery(api.user.current, isAuthenticated ? {} : "skip");
 
-    if (isSessionLoading) {
+
+    if (isLoading || (isAuthenticated && user === undefined)) {
         return (
             <View className="flex-1 items-center justify-center">
                 <ActivityIndicator />
@@ -27,8 +30,9 @@ export default function Profile() {
             {/* Basic Profile */}
             <View className="items-center justify-between gap-4">
                 <View className="w-24 h-24 rounded-full bg-gray-200 dark:bg-gray-700" />
-                <Text className="text-xl font-bold text-black dark:text-white">{session?.user?.name}</Text>
-                <Text className="text-sm text-gray-500 dark:text-gray-400">{session?.user?.email}</Text>
+                <Text className="text-xl font-bold text-black dark:text-white">{user?.name}</Text>
+                <Text className="text-sm text-gray-500 dark:text-gray-400">{user?.email}</Text>
+                <Text className="text-sm text-gray-500 dark:text-gray-400">{user?.role}</Text>
             </View>
 
             {/* Stats */}

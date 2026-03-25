@@ -1,16 +1,15 @@
 {
   "expo": {
-    "name": "shasha-app",
-    "slug": "shasha-app",
+    "name": "TinyPOS",
+    "slug": "tinypos",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "shashaapp",
+    "scheme": "tinypos",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.eng.abdullah.shasha-app",
+      "bundleIdentifier": "com.eng.abdullah.tinypos",
       "infoPlist": {
         "UIDesignRequiresCompatibility": true
       }
@@ -22,10 +21,10 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false
     },
     "web": {
+      "bundler": "metro",
       "output": "server",
       "favicon": "./assets/images/favicon.png"
     },
@@ -50,7 +49,11 @@
       ],
       "expo-secure-store",
       "expo-video",
-      "expo-audio"
+      "expo-audio",
+      "expo-font",
+      "expo-web-browser",
+      "expo-image",
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true,

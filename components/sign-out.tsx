@@ -10,15 +10,15 @@ export default function SignOut() {
         await authClient.signOut({
             fetchOptions: {
                 onSuccess: () => {
-                    router.push("/auth"); // redirect to login page
+                    router.push("/(auth)/sign-in"); // redirect to login page
                 },
             },
         });
     }
 
     return (
-        <Pressable onPress={signOut} className="p-4 rounded-lg bg-black text-white">
-            <Text className="text-white">
+        <Pressable onPress={signOut} className="p-4 rounded-lg bg-black dark:bg-white text-white dark:text-black flex-row items-center justify-center gap-2 w-full">
+            <Text className="text-white dark:text-black font-medium text-lg" >
                 Sign Out
             </Text>
         </Pressable>

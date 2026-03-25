@@ -6,6 +6,8 @@ const config = getDefaultConfig(__dirname);
 // your metro modifications
 config.resolver.unstable_enablePackageExports = true;
 
+// Ensure proper handling of ESM packages for web
+config.resolver.unstable_conditionNames = ['browser', 'require', 'react-native'];
 
 module.exports = withUniwindConfig(config, {
     // relative path to your global.css file (from previous step)

@@ -34,8 +34,11 @@ export default function ContentItem({ item, index, width, height }: ContentItemP
                 className="overflow-hidden rounded-lg mb-2"
                 style={{ width, height, borderRadius: 12, marginBottom: 8 }}>
                 <Animated.View
+
                     className={'flex-1 w-full h-full rounded-lg'}
-                    style={{ width: '100%', height: '100%', backgroundColor: colors[index % colors.length] }} />
+                    style={{ width: width, height: height, backgroundColor: colors[index % colors.length] }}
+                    sharedTransitionTag="content-item"
+                />
             </Pressable>
         </Link>
     );
