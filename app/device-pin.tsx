@@ -1,11 +1,12 @@
+import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { View, Text, TouchableOpacity, ActivityIndicator, useState, useEffect } from 'react-native';
 import { useQuery } from 'convex/react';
 import { api } from '@/convex/_generated/api';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'expo-router';
-import { PinKeypad } from '@/components/pin-keypad';
-import { getDeviceConfig } from '@/lib/device-auth';
 import { Shield, CheckCircle } from 'lucide-react-native';
+import { getDeviceConfig } from '@/lib/device-auth';
+import { PinKeypad } from '@/components/pin-keypad';
 
 export default function DevicePinScreen() {
     const router = useRouter();
@@ -13,64 +14,50 @@ export default function DevicePinScreen() {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [staff, setStaff] = useState<any>(null);
-    const [checkingConfig, setCheckingConfig] = useState(true);
-
+    
     useEffect(() => {
         loadDeviceConfig();
     }, []);
-
+    
     const loadDeviceConfig = async () => {
-        try {
-            const config = await getDeviceConfig();
-            setDeviceConfig(config);
-            
-            if (!config?.registered) {
-                router.replace('/device-setup');
-            }
-        } catch (error) {
-            console.error('Error loading config:', error);
-        } finally {
-            setCheckingConfig(false);
+        const config = await getDeviceConfig();
+        setDeviceConfig(config);
+        
+        if (!config?.registered) {
+            router.replace('/device-setup');
         }
     };
-
-    // Query organization details
+    
     const organization = useQuery(
         api.organizations.get,
         deviceConfig?.organizationId ? { id: deviceConfig.organizationId } : 'skip'
     );
-
+    
     const handlePinComplete = async (pin: string) => {
         setLoading(true);
         setError(null);
-
+        
         try {
-            // Verify PIN against staff
             const staffMember = await useQuery(api.staff.verifyPin, {
                 organizationId: deviceConfig.organizationId,
                 pin,
             });
-
+            
             if (!staffMember) {
                 setError('Invalid PIN. Please try again.');
                 setLoading(false);
                 return;
             }
-
+            
             setStaff(staffMember);
             
-            // Small delay for visual feedback
             setTimeout(() => {
-                // Route based on role
                 switch (staffMember.role) {
                     case 'cashier':
                         router.replace('/(app)/(cashier)');
                         break;
                     case 'kitchen':
                         router.replace('/(app)/(kitchen)');
-                        break;
-                    case 'manager':
-                        router.replace('/(app)/(owner)');
                         break;
                     default:
                         router.replace('/(app)');
@@ -81,15 +68,15 @@ export default function DevicePinScreen() {
             setLoading(false);
         }
     };
-
-    if (checkingConfig || !deviceConfig) {
+    
+    if (!deviceConfig) {
         return (
             <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
                 <ActivityIndicator size="large" />
             </View>
         );
     }
-
+    
     if (staff) {
         return (
             <SafeAreaView style={{ flex: 1, backgroundColor: 'white', alignItems: 'center', justifyContent: 'center' }}>
@@ -99,10 +86,9 @@ export default function DevicePinScreen() {
             </SafeAreaView>
         );
     }
-
+    
     return (
         <SafeAreaView style={{ flex: 1, backgroundColor: 'white', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 }}>
-            {/* Header */}
             <View style={{ alignItems: 'center', marginBottom: 48 }}>
                 <View style={{
                     width: 64,
@@ -120,18 +106,16 @@ export default function DevicePinScreen() {
                     {organization?.name || 'Organization'}
                 </Text>
             </View>
-
-            {/* PIN Keypad */}
+            
             <PinKeypad 
                 onPinComplete={handlePinComplete}
                 loading={loading}
                 error={error}
             />
-
-            {/* Admin Button */}
+            
             <TouchableOpacity 
                 style={{ marginTop: 48, padding: 16 }}
-                onPress={() => router.push('/(auth)/sign-in')}
+                onPress={() => router.push('/(auth)')}
             >
                 <Text style={{ color: '#6B7280', textAlign: 'center' }}>
                     Admin? Sign in here

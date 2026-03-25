@@ -1,39 +1,21 @@
 import * as SecureStore from 'expo-secure-store';
 
-const DEVICE_ID_KEY = 'tinypos_device_id';
-
-export async function getDeviceId(): Promise<string> {
-    let deviceId = await SecureStore.getItemAsync(DEVICE_ID_KEY);
-    
-    if (!deviceId) {
-        deviceId = `device_${Date.now()}_${Math.random().toString(36).substring(2, 15)}`;
-        await SecureStore.setItemAsync(DEVICE_ID_KEY, deviceId);
-    }
-    
-    return deviceId;
-}
-
-export async function getDeviceType(): Promise<'cashier' | 'kitchen' | 'display' | 'kiosk' | null> {
-    return await SecureStore.getItemAsync('tinypos_device_type') as any;
-}
-
-export async function setDeviceType(type: 'cashier' | 'kitchen' | 'display' | 'kiosk'): Promise<void> {
-    await SecureStore.setItemAsync('tinypos_device_type', type);
-}
+const DEVICE_CONFIG_KEY = 'tinypos_device_config';
 
 export async function getDeviceConfig(): Promise<{
     deviceId: string;
     branchId: string;
+    organizationId: string;
     type: 'cashier' | 'kitchen' | 'display' | 'kiosk';
     registered: boolean;
 } | null> {
-    const config = await SecureStore.getItemAsync('tinypos_device_config');
-    if (config) {
-        try {
+    try {
+        const config = await SecureStore.getItemAsync(DEVICE_CONFIG_KEY);
+        if (config) {
             return JSON.parse(config);
-        } catch {
-            return null;
         }
+    } catch (error) {
+        console.error('Error loading device config:', error);
     }
     return null;
 }
@@ -41,12 +23,21 @@ export async function getDeviceConfig(): Promise<{
 export async function setDeviceConfig(config: {
     deviceId: string;
     branchId: string;
+    organizationId: string;
     type: 'cashier' | 'kitchen' | 'display' | 'kiosk';
     registered: boolean;
 }): Promise<void> {
-    await SecureStore.setItemAsync('tinypos_device_config', JSON.stringify(config));
+    try {
+        await SecureStore.setItemAsync(DEVICE_CONFIG_KEY, JSON.stringify(config));
+    } catch (error) {
+        console.error('Error saving device config:', error);
+    }
 }
 
 export async function clearDeviceConfig(): Promise<void> {
-    await SecureStore.deleteItemAsync('tinypos_device_config');
+    try {
+        await SecureStore.deleteItemAsync(DEVICE_CONFIG_KEY);
+    } catch (error) {
+        console.error('Error clearing device config:', error);
+    }
 }

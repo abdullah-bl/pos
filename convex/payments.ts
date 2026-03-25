@@ -1,33 +1,6 @@
 import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
 
-// ============================================
-// QUERIES
-// ============================================
-
-// Get payment by ID
-export const get = query({
-    args: { id: v.id("payments") },
-    handler: async (ctx, args) => {
-        return await ctx.db.get(args.id);
-    },
-});
-
-// Get payments for order
-export const getByOrder = query({
-    args: { orderId: v.id("orders") },
-    handler: async (ctx, args) => {
-        return await ctx.db
-            .query("payments")
-            .withIndex("order", (q) => q.eq("orderId", args.orderId))
-            .collect();
-    },
-});
-
-// ============================================
-// MUTATIONS
-// ============================================
-
 // Create payment
 export const create = mutation({
     args: {
@@ -55,16 +28,14 @@ export const create = mutation({
             processedAt: now,
         });
         
-        // Update order status to confirmed
-        await ctx.db.patch(args.orderId, {
-            status: "confirmed",
-        });
+        // Update order status
+        await ctx.db.patch(args.orderId, { status: "confirmed" });
         
         return paymentId;
     },
 });
 
-// Create pending NFC payment (waiting for tap)
+// Create pending NFC payment
 export const createPending = mutation({
     args: {
         orderId: v.id("orders"),
@@ -72,7 +43,7 @@ export const createPending = mutation({
         amount: v.number(),
     },
     handler: async (ctx, args) => {
-        const paymentId = await ctx.db.insert("payments", {
+        return await ctx.db.insert("payments", {
             orderId: args.orderId,
             branchId: args.branchId,
             amount: args.amount,
@@ -80,12 +51,10 @@ export const createPending = mutation({
             status: "pending",
             createdAt: Date.now(),
         });
-        
-        return paymentId;
     },
 });
 
-// Confirm NFC payment (after successful tap)
+// Confirm NFC payment
 export const confirmNFC = mutation({
     args: {
         paymentId: v.id("payments"),
@@ -101,21 +70,19 @@ export const confirmNFC = mutation({
             processedAt: Date.now(),
         });
         
-        // Update order
-        await ctx.db.patch(payment.orderId, {
-            status: "confirmed",
-        });
+        await ctx.db.patch(payment.orderId, { status: "confirmed" });
         
         return { success: true };
     },
 });
 
-// Cancel payment
-export const cancel = mutation({
-    args: { paymentId: v.id("payments") },
+// Get payment by order
+export const getByOrder = query({
+    args: { orderId: v.id("orders") },
     handler: async (ctx, args) => {
-        await ctx.db.patch(args.paymentId, {
-            status: "failed",
-        });
+        return await ctx.db
+            .query("payments")
+            .withIndex("order", (q) => q.eq("orderId", args.orderId))
+            .collect();
     },
 });

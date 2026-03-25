@@ -12,9 +12,9 @@ interface PinKeypadProps {
 export function PinKeypad({ onPinComplete, pinLength = 4, loading, error }: PinKeypadProps) {
     const [pin, setPin] = useState('');
     const [shake, setShake] = useState(false);
-
+    
     const handlePress = (digit: string) => {
-        if (pin.length >= pinLength) return;
+        if (pin.length >= pinLength || loading) return;
         
         const newPin = pin + digit;
         setPin(newPin);
@@ -25,27 +25,21 @@ export function PinKeypad({ onPinComplete, pinLength = 4, loading, error }: PinK
             }, 100);
         }
     };
-
+    
     const handleDelete = () => {
         setPin(pin.slice(0, -1));
     };
-
-    const handleError = () => {
-        setShake(true);
-        setTimeout(() => {
-            setShake(false);
-            setPin('');
-        }, 500);
-    };
-
+    
     useEffect(() => {
         if (error) {
-            handleError();
+            setShake(true);
+            setTimeout(() => {
+                setShake(false);
+                setPin('');
+            }, 500);
         }
     }, [error]);
-
-    const digits = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'];
-
+    
     return (
         <View style={{ alignItems: 'center' }}>
             {/* PIN Dots */}
@@ -69,14 +63,14 @@ export function PinKeypad({ onPinComplete, pinLength = 4, loading, error }: PinK
                     />
                 ))}
             </View>
-
+            
             {/* Error Message */}
             {error && (
-                <Text style={{ color: '#EF4444', marginBottom: 16 }}>
+                <Text style={{ color: '#EF4444', marginBottom: 16, textAlign: 'center' }}>
                     {error}
                 </Text>
             )}
-
+            
             {/* Keypad */}
             <View style={{ gap: 16 }}>
                 {[[1, 2, 3], [4, 5, 6], [7, 8, 9], ['', 0, 'del']].map((row, rowIndex) => (
