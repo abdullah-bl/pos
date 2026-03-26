@@ -57,7 +57,7 @@ export const list = query({
             return await ctx.db
                 .query("orders")
                 .withIndex("branch_status", (q) => 
-                    q.eq("branchId", args.branchId).eq("status", args.status)
+                    q.eq("branchId", args.branchId).eq("status", args.status!)
                 )
                 .order("desc")
                 .take(args.limit ?? 50);

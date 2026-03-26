@@ -1,4 +1,4 @@
-import { query, mutation } from "./_generated/server";
+import { query, mutation, internalMutation } from "./_generated/server";
 import { v } from "convex/values";
 
 // ============================================
@@ -89,35 +89,43 @@ export const organizations = query({
 // ============================================
 
 /**
- * Sync user from Clerk (called on first sign in)
+ * Sync user from Clerk Webhook
  */
-export const syncFromClerk = mutation({
-    handler: async (ctx) => {
-        const identity = await ctx.auth.getUserIdentity();
-        if (!identity) throw new Error("Not authenticated");
-
+export const processClerkWebhook = internalMutation({
+    args: {
+        clerkId: v.string(),
+        email: v.string(),
+        name: v.optional(v.string()),
+        phone: v.optional(v.string()),
+        image: v.optional(v.string()),
+    },
+    handler: async (ctx, args) => {
         // Check if user exists
         let user = await ctx.db
             .query("users")
-            .withIndex("clerkId", (q) => q.eq("clerkId", identity.subject))
+            .withIndex("clerkId", (q) => q.eq("clerkId", args.clerkId))
             .first();
 
         if (user) {
-            // Update last sign in
+            // Update user
             await ctx.db.patch(user._id, {
-                lastSignInAt: Date.now(),
+                email: args.email,
+                name: args.name,
+                phone: args.phone,
+                image: args.image,
+                lastSignInAt: Date.now(), // we might not want to update sign in at here, just keep it for now or delete it
             });
             return user;
         }
 
         // Create new user
         const userId = await ctx.db.insert("users", {
-            clerkId: identity.subject,
-            email: identity.email!,
-            name: identity.name ?? undefined,
-            phone: identity.phoneNumber ?? undefined,
-            image: identity.pictureUrl ?? undefined,
-            role: "owner",
+            clerkId: args.clerkId,
+            email: args.email,
+            name: args.name,
+            phone: args.phone,
+            image: args.image,
+            role: "owner", // Defaulting to owner for the first user/onboarding
             createdAt: Date.now(),
             lastSignInAt: Date.now(),
         });
@@ -125,6 +133,26 @@ export const syncFromClerk = mutation({
         user = await ctx.db.get(userId);
 
         return user;
+    },
+});
+
+/**
+ * Delete user from Clerk Webhook
+ */
+export const deleteUserFromWebhook = internalMutation({
+    args: {
+        clerkId: v.string(),
+    },
+    handler: async (ctx, args) => {
+        const user = await ctx.db
+            .query("users")
+            .withIndex("clerkId", (q) => q.eq("clerkId", args.clerkId))
+            .first();
+
+        if (user) {
+            await ctx.db.delete(user._id);
+            // Optionally cascade delete other related data if needed
+        }
     },
 });
 

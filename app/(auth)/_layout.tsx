@@ -25,12 +25,12 @@ export default function AuthLayout({ }) {
     }
 
     return (
-        <Stack>
+        <Stack screenOptions={{ headerShown: false, animation: 'fade' }}>
             <Stack.Protected guard={!isOnboardingCompleted}>
                 <Stack.Screen name="index" options={{ headerShown: false }} />
             </Stack.Protected>
             <Stack.Protected guard={isOnboardingCompleted}>
-                <Stack.Screen name="sign-in" options={{ headerShown: false }} />
+                <Stack.Screen name="auth" options={{ headerShown: false }} />
             </Stack.Protected>
         </Stack>
     )

@@ -9,14 +9,15 @@
  */
 
 import type * as analytics from "../analytics.js";
-import type * as guests_mutations from "../guests/mutations.js";
-import type * as guests_queries from "../guests/queries.js";
-import type * as merchants_mutations from "../merchants/mutations.js";
-import type * as merchants_queries from "../merchants/queries.js";
+import type * as branches from "../branches.js";
+import type * as devices from "../devices.js";
+import type * as http from "../http.js";
+import type * as lib_slugs from "../lib/slugs.js";
 import type * as orders from "../orders.js";
+import type * as organizations from "../organizations.js";
+import type * as payments from "../payments.js";
 import type * as products from "../products.js";
-import type * as restaurant from "../restaurant.js";
-import type * as tables from "../tables.js";
+import type * as staff from "../staff.js";
 import type * as user from "../user.js";
 
 import type {
@@ -27,14 +28,15 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   analytics: typeof analytics;
-  "guests/mutations": typeof guests_mutations;
-  "guests/queries": typeof guests_queries;
-  "merchants/mutations": typeof merchants_mutations;
-  "merchants/queries": typeof merchants_queries;
+  branches: typeof branches;
+  devices: typeof devices;
+  http: typeof http;
+  "lib/slugs": typeof lib_slugs;
   orders: typeof orders;
+  organizations: typeof organizations;
+  payments: typeof payments;
   products: typeof products;
-  restaurant: typeof restaurant;
-  tables: typeof tables;
+  staff: typeof staff;
   user: typeof user;
 }>;
 

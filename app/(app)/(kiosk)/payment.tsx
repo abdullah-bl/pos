@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, ActivityIndicator, Alert } from 'react-na
 import { useQuery, useMutation } from 'convex/react';
 import { api } from '@/convex/_generated/api';
 import { useState, useEffect } from 'react';
+import { Id } from '@/convex/_generated/dataModel';
 import { Smartphone, CheckCircle, XCircle } from 'lucide-react-native';
 import { useCartStore } from '@/stores/cart-store';
 
@@ -32,11 +33,11 @@ export default function KioskPaymentScreen() {
         try {
             // Create order
             const order = await createOrder({
-                branchId: branchId!,
+                branchId: branchId as Id<"branches">,
                 staffId: 'kiosk' as any,
                 type: 'walk_in',
-                items: items.map(item => ({
-                    productId: item.productId as any,
+                items: items.map((item: any) => ({
+                    productId: item.productId as Id<"products">,
                     quantity: item.quantity,
                     price: item.price,
                 })),
@@ -45,7 +46,7 @@ export default function KioskPaymentScreen() {
             // Create pending payment
             const pid = await createPendingPayment({
                 orderId: order.orderId,
-                branchId: branchId!,
+                branchId: branchId as Id<"branches">,
                 amount: total,
             });
             
@@ -55,7 +56,7 @@ export default function KioskPaymentScreen() {
             // Simulate NFC processing
             setTimeout(() => {
                 confirmNFCPayment({
-                    paymentId: pid,
+                    paymentId: pid as Id<"payments">,
                     transactionId: `nfc_${Date.now()}`,
                 })
                 .then(() => {
@@ -84,7 +85,7 @@ export default function KioskPaymentScreen() {
                 <Text>No items in order</Text>
                 <TouchableOpacity
                     style={{ marginTop: 16, backgroundColor: '#3B82F6', paddingHorizontal: 24, paddingVertical: 12, borderRadius: 8 }}
-                    onPress={() => router.replace('/(kiosk)')}
+                    onPress={() => router.replace('/(kiosk)' as any)}
                 >
                     <Text style={{ color: 'white', fontWeight: '600' }}>Start New Order</Text>
                 </TouchableOpacity>
@@ -126,7 +127,7 @@ export default function KioskPaymentScreen() {
                         width: '100%',
                         alignItems: 'center',
                     }}
-                    onPress={() => router.replace('/(kiosk)')}
+                    onPress={() => router.replace('/(kiosk)' as any)}
                 >
                     <Text style={{ color: 'white', fontWeight: '600', fontSize: 18 }}>Start New Order</Text>
                 </TouchableOpacity>
@@ -167,7 +168,7 @@ export default function KioskPaymentScreen() {
                             borderWidth: 1,
                             borderColor: '#E5E7EB',
                         }}
-                        onPress={() => router.replace('/(kiosk)')}
+                        onPress={() => router.replace('/(kiosk)' as any)}
                     >
                         <Text style={{ fontWeight: '600', fontSize: 16 }}>Cancel Order</Text>
                     </TouchableOpacity>
@@ -250,7 +251,7 @@ export default function KioskPaymentScreen() {
                     marginTop: 24,
                     padding: 12,
                 }}
-                onPress={() => router.replace('/(kiosk)')}
+                onPress={() => router.replace('/(kiosk)' as any)}
             >
                 <Text style={{ color: 'white', opacity: 0.6 }}>Cancel</Text>
             </TouchableOpacity>

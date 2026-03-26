@@ -2,6 +2,7 @@ import { ScrollView, Text, View, TouchableOpacity, TextInput, ActivityIndicator 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useConvexAuth, useMutation, useQuery } from 'convex/react';
 import { api } from '@/convex/_generated/api';
+import { Id } from '@/convex/_generated/dataModel';
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { Building2, ArrowLeft } from 'lucide-react-native';
@@ -21,7 +22,7 @@ export default function DeviceSetupScreen() {
     const user = useQuery(api.user.current);
     const organizations = useQuery(api.organizations.list, isAuthenticated ? {} : 'skip');
     const org = organizations?.find(o => o._id === selectedOrg);
-    const branches = useQuery(api.branches.list, selectedOrg ? { organizationId: selectedOrg } : 'skip');
+    const branches = useQuery(api.branches.list, selectedOrg ? { organizationId: selectedOrg as Id<"organizations"> } : 'skip');
     
     const registerDevice = useMutation(api.devices.register);
     
@@ -32,8 +33,8 @@ export default function DeviceSetupScreen() {
         
         try {
             const deviceId = await registerDevice({
-                organizationId: selectedOrg,
-                branchId: selectedBranch,
+                organizationId: selectedOrg as Id<"organizations">,
+                branchId: selectedBranch as Id<"branches">,
                 name: deviceName,
                 type: deviceType,
                 requirePin,
@@ -41,8 +42,9 @@ export default function DeviceSetupScreen() {
             
             await setDeviceConfig({
                 deviceId: deviceId.toString(),
+                organizationId: selectedOrg as Id<"organizations">,
                 branchId: selectedBranch,
-                type: deviceType,
+                type: deviceType as any,
                 registered: true,
             });
             

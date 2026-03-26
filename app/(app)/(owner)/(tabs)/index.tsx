@@ -1,5 +1,5 @@
 import { ScrollView, Text, View, TouchableOpacity } from 'react-native';
-import { useQuery, from 'convex/react';
+import { useQuery } from 'convex/react';
 import { api } from '@/convex/_generated/api';
 import { Store, Users, ShoppingBag, TrendingUp, Plus } from 'lucide-react-native';
 

@@ -2,6 +2,7 @@ import { Stack } from 'expo-router/stack';
 import { ScrollView, Text, View, TouchableOpacity, TextInput, Alert } from 'react-native';
 import { useQuery, useMutation } from 'convex/react';
 import { api } from '@/convex/_generated/api';
+import { Id } from '@/convex/_generated/dataModel';
 import { useState } from 'react';
 import { Plus, Trash2, Edit2, User } from 'lucide-react-native';
 
@@ -14,7 +15,7 @@ export default function StaffManagementScreen() {
     const [selectedBranch, setSelectedBranch] = useState<string | null>(null);
     const staff = useQuery(
         api.staff.listByBranch,
-        selectedBranch ? { branchId: selectedBranch } : 'skip'
+        selectedBranch ? { branchId: selectedBranch as Id<"branches"> } : 'skip'
     );
 
     const [showAddModal, setShowAddModal] = useState(false);
@@ -26,7 +27,7 @@ export default function StaffManagementScreen() {
     const deactivateStaff = useMutation(api.staff.deactivate);
 
     const handleAddStaff = async () => {
-        if (!newStaffName || !newStaffPin || !selectedBranch) {
+        if (!newStaffName || !newStaffPin || !selectedBranch || !org) {
             Alert.alert('Error', 'Please fill all fields');
             return;
         }
@@ -38,8 +39,8 @@ export default function StaffManagementScreen() {
 
         try {
             await createStaff({
-                organizationId: org._id,
-                branchId: selectedBranch,
+                organizationId: org._id as Id<"organizations">,
+                branchId: selectedBranch as Id<"branches">,
                 name: newStaffName,
                 pin: newStaffPin,
                 role: newStaffRole,

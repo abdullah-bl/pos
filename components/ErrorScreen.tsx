@@ -1,5 +1,5 @@
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { RefreshCw, X } from 'lucide-react';
+import { RefreshCw, X } from 'lucide-react-native';
 
 interface ErrorScreenProps {
     message: string;
@@ -7,7 +7,7 @@ interface ErrorScreenProps {
     onDismiss?: () => void;
 }
 
-export function ErrorScreen({ message, onRetry, onDismiss }: ErrorScreen) {
+export function ErrorScreen({ message, onRetry, onDismiss }: ErrorScreenProps) {
     return (
         <View style={styles.container}>
             <View style={styles.iconContainer}>

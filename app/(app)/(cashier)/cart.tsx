@@ -26,7 +26,7 @@ export default function CartScreen() {
         if (items.length === 0) return;
         
         // Navigate to payment screen
-        router.push('/(cashier)/payment');
+        router.push('/(cashier)/payment' as any);
     };
 
     return (

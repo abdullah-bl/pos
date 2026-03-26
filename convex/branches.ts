@@ -1,5 +1,6 @@
 import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
+import { generateSlug } from "./lib/slugs";
 
 // ============================================
 // QUERIES
@@ -17,14 +18,6 @@ export const list = query({
     },
 });
 
-// Get branch by ID
-export const get = query({
-    args: { id: v.id("branches") },
-    handler: async (ctx, args) => {
-        return await ctx.db.get(args.id);
-    }
-});
-
 // Get branch stats
 export const stats = query({
     args: { branchId: v.id("branches") },
@@ -37,7 +30,7 @@ export const stats = query({
         const orders = await ctx.db
             .query("orders")
             .withIndex("branch", (q) => q.eq("branchId", args.branchId))
-            .filter((q) => 
+            .filter((q) =>
                 q.and(
                     q.gte(q.field("createdAt"), startOfDay),
                     q.lt(q.field("completedAt"), endOfDay)
@@ -58,22 +51,20 @@ export const stats = query({
             preparing: orders.filter(o => o.status === "preparing").length,
             ready: orders.filter(o => o.status === "ready").length,
         };
-    };
+    },
 });
 
 /**
- * Get branch for device types
+ * Get branches for organization
  */
 export const listByOrganization = query({
     args: { organizationId: v.id("organizations") },
     handler: async (ctx, args) => {
-        const devices = await ctx.db
-            .query("devices")
+        return await ctx.db
+            .query("branches")
             .withIndex("organization", (q) => q.eq("organizationId", args.organizationId))
             .filter((q) => q.eq(q.field("isActive"), true))
             .collect();
-
-        return devices;
     },
 });
 
@@ -119,13 +110,12 @@ export const needsSetup = query({
             .withIndex("deviceId", (q) => q.eq("deviceId", args.deviceId))
             .first();
 
-        if (!device) return true;
-        if (!device.branchId) return true;
-        if (device.requirePin && !device.pinHash) return true;
+        if (!device) return { needsSetup: true };
+        if (!device.isSetup) return { needsSetup: true };
 
-        return { 
-            needsSetup: !device.registered,
-            needsPin: false,
+        return {
+            needsSetup: false,
+            needsPin: device.requirePin,
             branch: device.branchId,
             type: device.type,
             name: device.name,
@@ -149,7 +139,7 @@ export const create = mutation({
         const identity = await ctx.auth.getUserIdentity();
         if (!identity) throw new Error("Not authenticated");
 
-        // Verify permission
+        // Verify permission — must be the org owner
         const user = await ctx.db
             .query("users")
             .withIndex("clerkId", (q) => q.eq("clerkId", identity.subject))
@@ -157,20 +147,12 @@ export const create = mutation({
 
         if (!user) throw new Error("User not found");
 
-        const staff = await ctx.db
-            .query("staff")
-            .withIndex("user_organization", (q) => 
-                q.eq("userId", user._id).eq("organizationId", args.organizationId)
-            )
-            .first()
-
-        if (!staff || (staff.role !== "owner" && staff.role !== "manager")) {
-            throw new Error("Only owners and managers can create branches");
-        }
-
-        // Get organization for slug
         const org = await ctx.db.get(args.organizationId);
         if (!org) throw new Error("Organization not found");
+
+        if (org.ownerId !== user._id) {
+            throw new Error("Only the organization owner can create branches");
+        }
 
         // Generate unique slug
         const baseSlug = `${org.slug}-${generateSlug(args.name)}`;
@@ -182,7 +164,7 @@ export const create = mutation({
                 .query("branches")
                 .withIndex("slug", (q) => q.eq("slug", slug))
                 .first();
-            
+
             if (!existing) break;
             slug = `${baseSlug}-${counter}`;
             counter++;
@@ -223,29 +205,23 @@ export const update = mutation({
     },
     handler: async (ctx, args) => {
         const { id, ...updates } = args;
-        
+
         const branch = await ctx.db.get(id);
         if (!branch) throw new Error("Branch not found");
 
-        // Verify permission
+        // Verify permission — must be the org owner
         const identity = await ctx.auth.getUserIdentity();
         if (!identity) throw new Error("Not authenticated");
 
         const user = await ctx.db
             .query("users")
             .withIndex("clerkId", (q) => q.eq("clerkId", identity.subject))
-            .first()
+            .first();
 
         if (!user) throw new Error("User not found");
 
-        const staff = await ctx.db
-            .query("staff")
-            .withIndex("user_organization", (q) => 
-                q.eq("userId", user._id).eq("organizationId", branch.organizationId)
-            )
-            .first();
-
-        if (!staff || (staff.role !== "owner" && staff.role !== "manager")) {
+        const org = await ctx.db.get(branch.organizationId);
+        if (!org || org.ownerId !== user._id) {
             throw new Error("Unauthorized");
         }
 
@@ -265,26 +241,20 @@ export const deactivate = mutation({
         const branch = await ctx.db.get(args.id);
         if (!branch) throw new Error("Branch not found");
 
-        // Verify permission
+        // Verify permission — must be the org owner
         const identity = await ctx.auth.getUserIdentity();
         if (!identity) throw new Error("Not authenticated");
 
         const user = await ctx.db
             .query("users")
             .withIndex("clerkId", (q) => q.eq("clerkId", identity.subject))
-            .first()
+            .first();
 
         if (!user) throw new Error("User not found");
 
-        const staff = await ctx.db
-            .query("staff")
-            .withIndex("user_organization", (q) => 
-                q.eq("userId", user._id).eq("organizationId", branch.organizationId)
-            )
-            .first()
-
-        if (!staff || staff.role !== "owner") {
-            throw new Error("Only owners can deactivate branches");
+        const org = await ctx.db.get(branch.organizationId);
+        if (!org || org.ownerId !== user._id) {
+            throw new Error("Only the organization owner can deactivate branches");
         }
 
         // Check if it's the last branch

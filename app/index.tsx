@@ -1,16 +1,17 @@
-import { Redirect } from 'expo-router';
-import { useConvexAuth } from 'convex/react';
-import { useQuery } from 'convex/react';
-import { View, ActivityIndicator } from 'react-native';
 import { api } from '@/convex/_generated/api';
 import { getDeviceConfig } from '@/lib/device-auth';
+import { useConvexAuth, useQuery } from 'convex/react';
+import { Redirect } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
 
 export default function Index() {
     const { isAuthenticated, isLoading: authLoading } = useConvexAuth();
     const needsOnboarding = useQuery(api.user.needsOnboarding, isAuthenticated ? {} : 'skip');
     const [deviceConfig, setDeviceConfig] = useState<any>(null);
     const [checkingDevice, setCheckingDevice] = useState(true);
+
+    console.log({ isAuthenticated, authLoading, needsOnboarding })
 
     useEffect(() => {
         checkDevice();
@@ -28,7 +29,8 @@ export default function Index() {
     };
 
     // Still loading
-    if (authLoading || checkingDevice || needsOnboarding === undefined) {
+    if (authLoading || checkingDevice || (isAuthenticated && needsOnboarding === undefined)) {
+        console.log("Still loading")
         return (
             <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
                 <ActivityIndicator size="large" />

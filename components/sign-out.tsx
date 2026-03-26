@@ -1,19 +1,13 @@
-import { authClient } from "@/lib/auth-client";
+import { useAuth } from "@clerk/clerk-expo";
 import { router } from "expo-router";
 import { Pressable, Text } from "react-native";
 
-
-
 export default function SignOut() {
+    const { signOut: clerkSignOut } = useAuth();
 
     const signOut = async () => {
-        await authClient.signOut({
-            fetchOptions: {
-                onSuccess: () => {
-                    router.push("/(auth)/sign-in"); // redirect to login page
-                },
-            },
-        });
+        await clerkSignOut();
+        router.push("/(auth)/auth");
     }
 
     return (

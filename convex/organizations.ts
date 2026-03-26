@@ -1,5 +1,6 @@
 import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
+import { generateSlug } from "./lib/slugs";
 
 // ============================================
 // QUERIES
@@ -227,14 +228,3 @@ export const deactivate = mutation({
     },
 });
 
-// Helper
-function generateSlug(text: string): string {
-    return text
-        .toLowerCase()
-        .trim()
-        .replace(/\s+/g, '-')
-        .replace(/[^a-z0-9-]/g, '')
-        .replace(/-+/g, '-')
-        .replace(/^-+|-+$/g, '')
-        .slice(0, 50);
-}

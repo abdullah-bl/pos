@@ -28,7 +28,7 @@ type ContentItemProps = {
 // Should be Shared Element 
 export default function ContentItem({ item, index, width, height }: ContentItemProps) {
     return (
-        <Link href={`/(app)/(tabs)/content/${index}`} asChild>
+        <Link href={`/(app)/(tabs)/content/${index}` as any} asChild>
             <Pressable
 
                 className="overflow-hidden rounded-lg mb-2"

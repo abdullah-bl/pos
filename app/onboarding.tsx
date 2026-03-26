@@ -20,7 +20,6 @@ export default function OnboardingScreen() {
     const [branchName, setBranchName] = useState('');
     
     const createOrg = useMutation(api.organizations.create);
-    const syncUser = useMutation(api.user.syncFromClerk);
     
     const handleCreate = async () => {
         if (!orgName || !branchName) return;
@@ -28,8 +27,6 @@ export default function OnboardingScreen() {
         setLoading(true);
         
         try {
-            await syncUser();
-            
             await createOrg({
                 name: orgName,
                 currency,

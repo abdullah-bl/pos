@@ -110,7 +110,7 @@ export default function DevicePinScreen() {
             <PinKeypad 
                 onPinComplete={handlePinComplete}
                 loading={loading}
-                error={error}
+                error={error || undefined}
             />
             
             <TouchableOpacity 

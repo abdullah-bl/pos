@@ -9,19 +9,26 @@ interface CartItem {
 
 interface CartStore {
     items: CartItem[];
-    
+    branchId: string | null;
+    organizationId: string | null;
+
     addItem: (item: CartItem) => void;
     removeItem: (productId: string) => void;
     updateQuantity: (productId: string, quantity: number) => void;
     clear: () => void;
-    
+    setBranch: (branchId: string, organizationId: string) => void;
+
     getTotal: () => number;
     getItemCount: () => number;
 }
 
 export const useCartStore = create<CartStore>((set, get) => ({
     items: [],
-    
+    branchId: null,
+    organizationId: null,
+
+    setBranch: (branchId, organizationId) => set({ branchId, organizationId }),
+
     addItem: (item) => set((state) => {
         const existing = state.items.find(i => i.productId === item.productId);
         

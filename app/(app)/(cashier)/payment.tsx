@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, ActivityIndicator, Alert } from 'react-na
 import { useQuery, useMutation } from 'convex/react';
 import { api } from '@/convex/_generated/api';
 import { useState, useEffect } from 'react';
+import { Id } from '@/convex/_generated/dataModel';
 import { CreditCard, Banknote, Smartphone, CheckCircle, XCircle, ArrowLeft } from 'lucide-react-native';
 import { useCartStore } from '@/stores/cart-store';
 
@@ -34,7 +35,7 @@ export default function CashierPaymentScreen() {
             const timeout = setTimeout(() => {
                 // Simulate successful NFC tap
                 confirmNFCPayment({
-                    paymentId: paymentId as any,
+                    paymentId: paymentId as Id<"payments">,
                     transactionId: `nfc_${Date.now()}`,
                 })
                 .then(() => {
@@ -57,11 +58,11 @@ export default function CashierPaymentScreen() {
         try {
             // Create order
             const order = await createOrder({
-                branchId: branchId!,
+                branchId: branchId as Id<"branches">,
                 staffId: 'temp_staff' as any, // TODO: Get from session
                 type: 'walk_in',
-                items: items.map(item => ({
-                    productId: item.productId as any,
+                items: items.map((item: any) => ({
+                    productId: item.productId as Id<"products">,
                     quantity: item.quantity,
                     price: item.price,
                 })),
@@ -70,7 +71,7 @@ export default function CashierPaymentScreen() {
             // Create cash payment
             await createPayment({
                 orderId: order.orderId,
-                branchId: branchId!,
+                branchId: branchId as Id<"branches">,
                 amount: total,
                 method: 'cash',
             });
@@ -90,11 +91,11 @@ export default function CashierPaymentScreen() {
         try {
             // Create order
             const order = await createOrder({
-                branchId: branchId!,
+                branchId: branchId as Id<"branches">,
                 staffId: 'temp_staff' as any,
                 type: 'walk_in',
-                items: items.map(item => ({
-                    productId: item.productId as any,
+                items: items.map((item: any) => ({
+                    productId: item.productId as Id<"products">,
                     quantity: item.quantity,
                     price: item.price,
                 })),
@@ -103,7 +104,7 @@ export default function CashierPaymentScreen() {
             // Create pending NFC payment
             const pid = await createPendingPayment({
                 orderId: order.orderId,
-                branchId: branchId!,
+                branchId: branchId as Id<"branches">,
                 amount: total,
             });
             
@@ -156,7 +157,7 @@ export default function CashierPaymentScreen() {
                             borderRadius: 12,
                             alignItems: 'center',
                         }}
-                        onPress={() => router.replace('/(cashier)')}
+                        onPress={() => router.replace('/(cashier)' as any)}
                     >
                         <Text style={{ color: 'white', fontWeight: '600', fontSize: 16 }}>New Order</Text>
                     </TouchableOpacity>

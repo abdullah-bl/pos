@@ -6,7 +6,7 @@ import Icon from "./ui/icons";
 export default function Header() {
     return (
         <View className="px-4 py-4 flex-row justify-between items-center">
-            <Link href="/(app)/profile" asChild>
+            <Link href={"/(app)/profile" as any} asChild>
                 <Pressable className="p-2 bg-gray-100 dark:bg-zinc-800 rounded-full">
                     <Icon name="User" size={20} />
                 </Pressable>

@@ -86,7 +86,8 @@ export default defineSchema({
         updatedAt: v.optional(v.number()),
     })
         .index("organization", ["organizationId"])
-        .index("organization_active", ["organizationId", "isActive"]),
+        .index("organization_active", ["organizationId", "isActive"])
+        .index("slug", ["slug"]),
 
     // ============================================
     // STAFF (PIN-based users)
@@ -104,9 +105,8 @@ export default defineSchema({
             v.literal("manager")
         ),
         
-        // PIN (hashed)
-        pinHash: v.string(),
-        pinSalt: v.string(),
+        // PIN (plaintext for MVP)
+        pin: v.string(),
         
         // Status
         isActive: v.boolean(),
@@ -188,7 +188,8 @@ export default defineSchema({
         isActive: v.boolean(),
     })
         .index("branch", ["branchId"])
-        .index("branch_active", ["branchId", "isActive"]),
+        .index("branch_active", ["branchId", "isActive"])
+        .index("branch_sort", ["branchId", "sortOrder"]),
 
     products: defineTable({
         branchId: v.id("branches"),
@@ -209,6 +210,22 @@ export default defineSchema({
         stock: v.optional(v.number()),
         lowStockThreshold: v.optional(v.number()),
         
+        // Extra details
+        sku: v.optional(v.string()),
+        barcode: v.optional(v.string()),
+        preparationTime: v.optional(v.number()),
+        modifiers: v.optional(v.array(v.object({
+            id: v.string(),
+            name: v.string(),
+            required: v.boolean(),
+            multiSelect: v.boolean(),
+            options: v.array(v.object({
+                id: v.string(),
+                name: v.string(),
+                price: v.number(),
+            })),
+        }))),
+        
         // Status
         isAvailable: v.boolean(),
         isActive: v.boolean(),
@@ -218,7 +235,10 @@ export default defineSchema({
     })
         .index("branch", ["branchId"])
         .index("branch_category", ["branchId", "categoryId"])
-        .index("branch_available", ["branchId", "isAvailable"]),
+        .index("branch_available", ["branchId", "isAvailable"])
+        .index("sku", ["sku"])
+        .index("barcode", ["barcode"])
+        .searchIndex("search", { searchField: "name", filterFields: ["branchId", "isAvailable"] }),
 
     // ============================================
     // ORDERS

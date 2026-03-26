@@ -1,13 +1,13 @@
 import { create } from 'zustand';
-import { CartItem, from './types';
 
 interface BranchStore {
     id: string | null;
     name: string | null;
+    setBranch: (id: string | null, name: string | null) => void;
 }
 
-export const useBranchStore = create<BranchStore>(() => ({
-    currentBranch: null as null,
-    branches: [],
-    setBranch: (branch: Branch | null) => {
-});
+export const useBranchStore = create<BranchStore>((set) => ({
+    id: null,
+    name: null,
+    setBranch: (id, name) => set({ id, name }),
+}));

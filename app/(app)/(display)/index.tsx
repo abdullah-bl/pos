@@ -3,6 +3,7 @@ import { View, Text, ActivityIndicator } from 'react-native';
 import { useQuery } from 'convex/react';
 import { api } from '@/convex/_generated/api';
 import { useState, useEffect } from 'react';
+import { Id } from '@/convex/_generated/dataModel';
 import { CheckCircle, Clock, XCircle } from 'lucide-react-native';
 
 export default function DisplayScreen() {
@@ -11,7 +12,7 @@ export default function DisplayScreen() {
     // In production, get order from device session
     const order = useQuery(
         api.orders.get,
-        currentOrder ? { orderId: currentOrder } : 'skip'
+        currentOrder ? { orderId: currentOrder as Id<"orders"> } : 'skip'
     );
     
     const organizations = useQuery(api.organizations.list, {});

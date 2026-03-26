@@ -1,7 +1,7 @@
-import { useConvexAuth, from 'convex/react';
-import { Redirect, from 'expo-router';
+import { useConvexAuth, useQuery } from 'convex/react';
+import { Redirect, router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ActivityIndicator, from 'react-native';
+import { ActivityIndicator, View, Text, TouchableOpacity } from 'react-native';
 
 import { api } from '@/convex/_generated/api';
 
@@ -41,25 +41,10 @@ export default function AppLayout() {
     }
 
     // Has organization - redirect to dashboard
-    if (user?.staff && user.staff.length > 0) {
-        const role = user.staff[0].role;
-        switch (role) {
-            case 'owner':
-                return <Redirect href="/(owner)" />;
-            case 'manager':
-                return <Redirect href="/(owner)" />;
-            case 'cashier':
-                return <Redirect href="/(cashier)" />;
-            case 'kitchen':
-                return <Redirect href="/(kitchen)" />;
-            case 'kiosk':
-                return <Redirect href="/(kiosk)" />;
-            case 'display':
-                return <Redirect href="/(display)" />;
-            default:
-                return <Redirect href="/(owner)" />;
-        }
+    if (user?.organization) {
+        return <Redirect href={"/(owner)" as any} />;
     }
 
-    // Fallback to to return <Redirect href="/(auth)" />;
+    // Fallback to auth if no clear path
+    return <Redirect href={"/(auth)" as any} />;
 }

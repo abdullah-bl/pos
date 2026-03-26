@@ -1,28 +1,44 @@
-import { Icon, Label, NativeTabs } from 'expo-router/unstable-native-tabs';
+import { Tabs } from 'expo-router';
+import { Home, List, Menu, Grid, Settings } from 'lucide-react-native';
 
 export default function MerchantTabsLayout() {
     return (
-        <NativeTabs>
-            <NativeTabs.Trigger name="index">
-                <Icon sf={{ default: 'house', selected: 'house.fill' }} />
-                <Label>Dashboard</Label>
-            </NativeTabs.Trigger>
-            <NativeTabs.Trigger name="orders">
-                <Icon sf={{ default: 'list.bullet', selected: 'list.bullet' }} />
-                <Label>Orders</Label>
-            </NativeTabs.Trigger>
-            <NativeTabs.Trigger name="products">
-                <Icon sf={{ default: 'fork.knife', selected: 'fork.knife' }} />
-                <Label>Menu</Label>
-            </NativeTabs.Trigger>
-            <NativeTabs.Trigger name="tables">
-                <Icon sf={{ default: 'tablecells', selected: 'tablecells.fill' }} />
-                <Label>Tables</Label>
-            </NativeTabs.Trigger>
-            <NativeTabs.Trigger name="settings">
-                <Icon sf={{ default: 'gear', selected: 'gear' }} />
-                <Label>Settings</Label>
-            </NativeTabs.Trigger>
-        </NativeTabs>
+        <Tabs screenOptions={{ headerShown: false }}>
+            <Tabs.Screen
+                name="index"
+                options={{
+                    title: 'Dashboard',
+                    tabBarIcon: ({ color, size }) => <Home color={color} size={size} />
+                }}
+            />
+            <Tabs.Screen
+                name="orders"
+                options={{
+                    title: 'Orders',
+                    tabBarIcon: ({ color, size }) => <List color={color} size={size} />
+                }}
+            />
+            <Tabs.Screen
+                name="products"
+                options={{
+                    title: 'Menu',
+                    tabBarIcon: ({ color, size }) => <Menu color={color} size={size} />
+                }}
+            />
+            <Tabs.Screen
+                name="tables"
+                options={{
+                    title: 'Tables',
+                    tabBarIcon: ({ color, size }) => <Grid color={color} size={size} />
+                }}
+            />
+            <Tabs.Screen
+                name="settings"
+                options={{
+                    title: 'Settings',
+                    tabBarIcon: ({ color, size }) => <Settings color={color} size={size} />
+                }}
+            />
+        </Tabs>
     );
 }

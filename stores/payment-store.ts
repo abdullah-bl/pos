@@ -1,5 +1,10 @@
 import { create } from 'zustand';
-import { CartItem } from './types';
+
+interface Modifier {
+    id: string;
+    name: string;
+    price: number;
+}
 
 interface CartItem {
     id: string;
@@ -10,4 +15,3 @@ interface CartItem {
     modifiers?: Modifier[];
     specialInstructions?: string;
 }
-
